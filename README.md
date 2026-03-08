@@ -20,11 +20,76 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-## Learn More
+## Supabase Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Copy `.env.example` to `.env.local`.
+2. Fill in:
+	- `NEXT_PUBLIC_SUPABASE_URL`
+	- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `CRON_SECRET` (generate a random secret for cron job security)
+3. (Optional) Set `SUPABASE_TEST_TABLE` to a table your anon key can read.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+After starting the app, test your DB connection at:
+
+- `http://localhost:3000/api/supabase-test`
+
+If the table does not exist or your key cannot read it, the API returns a clear error and hint.
+
+## Task Evaluation System
+
+This app includes an automated task evaluation system that runs daily at 1 PM UTC.
+
+### How It Works
+
+- **Completed tasks**: Adds `stat_points` to the user's corresponding stat (INT/VIT/STR)
+- **Incomplete tasks**: Subtracts `punishment` points from the corresponding stat
+- **Stats cannot go below 0**
+
+### API Endpoints
+
+#### Manual Evaluation
+
+```bash
+# Evaluate tasks for today
+GET /api/tasks/evaluate
+
+# Evaluate tasks for a specific date
+POST /api/tasks/evaluate
+Body: { "date": "2026-03-08" }
+```
+
+#### Automated Cron (1 PM Daily)
+
+```bash
+GET /api/cron/daily-evaluation
+Header: Authorization: Bearer YOUR_CRON_SECRET
+```
+
+### Deployment
+
+When deploying to **Vercel**:
+
+1. Add `CRON_SECRET` to your Vercel environment variables
+2. The cron job in `vercel.json` will automatically run at 1 PM UTC daily
+3. View cron logs in your Vercel dashboard
+
+For **other platforms** (Railway, Render, etc.):
+
+1. Use an external cron service (e.g., cron-job.org, EasyCron)
+2. Schedule a GET request to `https://your-domain.com/api/cron/daily-evaluation`
+3. Add the Authorization header: `Bearer YOUR_CRON_SECRET`
+4. Set schedule to run at 1 PM (13:00) daily
+
+### Testing Locally
+
+```bash
+# Test the evaluation endpoint
+curl http://localhost:3000/api/tasks/evaluate
+
+# Test with authorization (simulating cron)
+curl -H "Authorization: Bearer your_cron_secret_here" \
+  http://localhost:3000/api/cron/daily-evaluation
+```
 - [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
 You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
